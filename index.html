@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#30291f">
+<title>Study With Me</title>
+<style>
+:root{--bg:#f4eee5;--card:#fffaf3;--ink:#332b22;--muted:#887b6a;--accent:#80664b;--line:#e8ddcf}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:620px;margin:auto;padding:22px 16px 40px}
+header{text-align:center;padding:12px 0 20px}header .eyebrow{letter-spacing:3px;font-size:11px;color:var(--muted)}h1{font-family:Georgia,serif;font-size:34px;font-weight:500;margin:8px 0 4px;direction:ltr}header p{color:var(--muted);font-size:13px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:12px 0;box-shadow:0 8px 24px #59452a0a}
+.preview{background:#211d18;border-radius:17px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center;color:#e8ddcf;position:relative}
+video{width:100%;height:100%;object-fit:cover}.preview .placeholder{position:absolute;text-align:center;font-size:13px;color:#d8cbbb}
+.timer{text-align:center;font-family:Georgia,serif;font-size:46px;direction:ltr;margin:8px 0}
+.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1;min-width:110px}
+button,.filelabel,select{border:1px solid var(--line);border-radius:13px;padding:12px 13px;font-size:14px;background:#fff;color:var(--ink);font-weight:600}
+button.primary{background:var(--accent);color:white;border-color:var(--accent)}button:disabled{opacity:.45}
+label{display:block;font-size:13px;font-weight:650;margin:12px 0 7px}.hint{font-size:12px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+input[type=file]{display:none}select{width:100%}.filelabel{display:block;text-align:center;cursor:pointer}
+.status{text-align:center;font-size:12px;color:var(--muted);min-height:20px;margin-top:9px}
+h2{font-size:15px;margin:0 0 12px}.pill{display:inline-block;background:#eee4d7;color:#6d563d;padding:6px 10px;border-radius:30px;font-size:11px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
+</style>
+</head>
+<body>
+<main>
+<header><div class="eyebrow">YOUR QUIET STUDY CORNER</div><h1>Study With Me</h1><p>ركّزي على هدفك، وخلي اللحظة ذكرى 🤎</p></header>
+
+<section class="card">
+  <div class="preview" id="liveBox">
+    <video id="live" autoplay playsinline muted hidden></video>
+    <div class="placeholder" id="livePlaceholder">جهّزي الستاند واضغطي «تشغيل الكاميرا»</div>
+  </div>
+  <div class="timer" id="clock">25:00</div>
+  <div class="row">
+    <button class="primary" id="cameraBtn">تشغيل الكاميرا</button>
+    <button id="timerBtn">ابدئي المؤقت</button>
+  </div>
+  <div class="row" style="margin-top:9px">
+    <button class="primary" id="recordBtn" disabled>● ابدئي التصوير</button>
+    <button id="stopBtn" disabled>إيقاف التصوير</button>
+  </div>
+  <div class="status" id="status">اسمحي للمتصفح باستخدام الكاميرا عند الطلب.</div>
+</section>
+
+<section class="card">
+  <h2>الموسيقى</h2>
+  <label class="filelabel" for="musicFile">اختاري ملف موسيقى من جهازك ♫</label>
+  <input id="musicFile" type="file" accept="audio/*">
+  <p class="hint" id="musicName">اختاري ملفًا صوتيًا تملكين حق استخدامه. ستدخل الموسيقى في التسجيل عند بدء التصوير.</p>
+</section>
+
+<section class="card">
+  <h2>معاينة الفيديو وتعديله</h2>
+  <video id="result" controls playsinline style="display:none;max-height:360px;background:#211d18;border-radius:14px"></video>
+  <label for="speed">سرعة الفيديو</label>
+  <select id="speed">
+    <option value="1">عادي 1x</option><option value="2">سريع 2x</option>
+    <option value="4">سريع 4x</option><option value="8">سريع 8x</option>
+    <option value="16">سريع 16x</option>
+  </select>
+  <p class="hint">تقدرين تشوفين المعاينة بالسرعة المختارة، أو تنشئين نسخة مسرّعة قابلة للحفظ.</p>
+  <div class="row" style="margin-top:12px">
+    <button id="previewBtn" disabled>معاينة السرعة</button>
+    <button class="primary" id="exportBtn" disabled>إنشاء النسخة المسرّعة</button>
+  </div>
+  <a id="download" href="#" download="study-with-me.webm" style="display:none;text-align:center;margin-top:14px;color:#6d563d;font-weight:700">حفظ الفيديو على الجهاز ↓</a>
+  <div class="status" id="editStatus"></div>
+</section>
+<footer>يفضّل إبقاء الصفحة مفتوحة أثناء التصوير والمعالجة. التسجيل والمعالجة يتمّان داخل المتصفح.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let stream=null, recorder=null, chunks=[], musicUrl=null, musicFile=null, timerInt=null, seconds=1500, recordingUrl=null, audioCtx=null, musicEl=null, recording=false;
+function say(t){$('status').textContent=t}
+function clock(){ $('clock').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0') }
+$('timerBtn').onclick=()=>{
+ if(timerInt){clearInterval(timerInt);timerInt=null;$('timerBtn').textContent='استكمال المؤقت';return}
+ if(seconds<=0)seconds=1500;
+ $('timerBtn').textContent='إيقاف المؤقت';
+ timerInt=setInterval(()=>{seconds--;clock();if(seconds<=0){clearInterval(timerInt);timerInt=null;$('timerBtn').textContent='ابدئي المؤقت'}},1000)
+};
+$('cameraBtn').onclick=async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  $('live').srcObject=stream;$('live').hidden=false;$('livePlaceholder').hidden=true;
+  $('recordBtn').disabled=false;$('cameraBtn').textContent='الكاميرا تعمل';say('الكاميرا جاهزة! اختاري الموسيقى ثم ابدئي التصوير.')
+ }catch(e){say('تعذّر تشغيل الكاميرا. افتحي الصفحة عبر Safari واسمحي بالوصول للكاميرا.')}
+};
+$('musicFile').onchange=e=>{
+ musicFile=e.target.files[0]||null;
+ if(musicFile){$('musicName').textContent='تم اختيار: '+musicFile.name+' — ستُدمج مع التسجيل.';musicUrl=URL.createObjectURL(musicFile)}
+};
+$('recordBtn').onclick=async()=>{
+ if(!stream||recording)return;
+ try{
+  let tracks=[...stream.getVideoTracks()];
+  if(musicFile){
+   audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+   await audioCtx.resume();
+   musicEl=new Audio(musicUrl);musicEl.loop=true;musicEl.preload='auto';
+   const src=audioCtx.createMediaElementSource(musicEl);
+   const dest=audioCtx.createMediaStreamDestination();
+   src.connect(dest);src.connect(audioCtx.destination);
+   tracks.push(...dest.stream.getAudioTracks());
+   await musicEl.play();
+  }
+  const combined=new MediaStream(tracks);
+  const mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)); if(!mime) throw new Error('No supported recording format');
+  recorder=new MediaRecorder(combined,{mimeType:mime});chunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{
+   if(musicEl){musicEl.pause();musicEl.currentTime=0}
+   if(recordingUrl)URL.revokeObjectURL(recordingUrl);
+   recordingUrl=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
+   $('result').src=recordingUrl;$('result').style.display='block';
+   $('previewBtn').disabled=false;$('exportBtn').disabled=false;
+   say('انتهى التصوير! اختاري السرعة لمعاينة الفيديو أو إنشاء نسخة مسرّعة.')
+  };
+  recorder.start(1000);recording=true;$('recordBtn').disabled=true;$('stopBtn').disabled=false;say('جاري التصوير… اتركي الصفحة مفتوحة.')
+ }catch(e){say('تعذّر بدء التسجيل. قد لا يدعم المتصفح تسجيل الفيديو بهذه الإعدادات.')}
+};
+$('stopBtn').onclick=()=>{
+ if(recorder&&recorder.state!=='inactive'){recorder.stop();recording=false}
+ $('stopBtn').disabled=true;$('recordBtn').disabled=false;
+};
+$('previewBtn').onclick=()=>{
+ $('result').playbackRate=Number($('speed').value);$('result').play().catch(()=>{});
+ $('editStatus').textContent='المعاينة تعمل بسرعة '+$('speed').value+'x.'
+};
+$('exportBtn').onclick=async()=>{
+ const v=$('result'), rate=Number($('speed').value);
+ $('exportBtn').disabled=true;$('editStatus').textContent='جارٍ تجهيز النسخة المسرّعة… لا تغلقي الصفحة.';
+ try{
+  await v.pause();v.currentTime=0;
+  const canvas=document.createElement('canvas');canvas.width=v.videoWidth||1280;canvas.height=v.videoHeight||720;
+  const ctx=canvas.getContext('2d');
+  const cstream=canvas.captureStream(30);
+  const ac=new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+  const source=ac.createMediaElementSource(v);const dest=ac.createMediaStreamDestination();
+  source.connect(dest);source.connect(ac.destination);
+  const out=new MediaStream([...cstream.getVideoTracks(),...dest.stream.getAudioTracks()]);
+  const mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)); if(!mime) throw new Error('No supported recording format');
+  const mr=new MediaRecorder(out,{mimeType:mime}), parts=[];
+  mr.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  let raf;
+  const draw=()=>{if(v.ended||v.paused)return;ctx.drawImage(v,0,0,canvas.width,canvas.height);raf=requestAnimationFrame(draw)};
+  mr.start(500);v.playbackRate=rate;v.currentTime=0;await v.play();draw();
+  await new Promise(resolve=>{v.onended=resolve});
+  cancelAnimationFrame(raf);mr.stop();
+  await new Promise(resolve=>mr.onstop=resolve);
+  const blob=new Blob(parts,{type:'video/webm'});const url=URL.createObjectURL(blob);
+  $('download').href=url;$('download').style.display='block';$('download').download='study-with-me-'+rate+'x.'+(blob.type.includes('mp4')?'mp4':'webm');
+  $('editStatus').textContent='جهز الفيديو المسرّع! اضغطي رابط الحفظ. قد يستغرق فتح الملف أو حفظه لحظات.';
+  v.playbackRate=1;await ac.close();
+ }catch(e){$('editStatus').textContent='لم ينجح إنشاء النسخة المسرّعة في هذا المتصفح. جرّبي سرعة أقل أو متصفحًا يدعم تسجيل الفيديو.'}
+ $('exportBtn').disabled=false;
+};
+clock();
+</script>
+</body></html>
